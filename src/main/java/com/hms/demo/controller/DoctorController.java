@@ -2,7 +2,10 @@ package com.hms.demo.controller;
 
 import com.hms.demo.models.Doctor;
 import com.hms.demo.repository.IDoctorRepository;
+import com.hms.demo.service.DoctorService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -14,36 +17,31 @@ import java.util.Optional;
 public class DoctorController {
 
     @Autowired
-private IDoctorRepository doctorRepository;
+private DoctorService doctorService;
 
     @GetMapping
-    public ResponseEntity<List<Doctor>> getAllDoctors() {
-        List<Doctor> doctors = doctorRepository.findAll();
+    public ResponseEntity<Page<Doctor>> getAllDoctors(@RequestParam(defaultValue = "0") int page,
+                                                      @RequestParam(defaultValue = "10") int size) {
+        Page<Doctor> doctors = doctorService.getAllDoctors(page, size);
         return ResponseEntity.ok(doctors);
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<Doctor> getDoctorById(@PathVariable Long id) {
-        Optional<Doctor> doctor = doctorRepository.findById(id);
-        return doctor.map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+        Doctor doctor = doctorService.getDoctorById(id);
+        return new ResponseEntity(doctor, HttpStatus.OK);
     }
 
     @PostMapping
     public ResponseEntity<Doctor> createDoctor(@RequestBody Doctor doctor) {
-        Doctor savedDoctor = doctorRepository.save(doctor);
+        Doctor savedDoctor = doctorService.createDoctor(doctor);
         return ResponseEntity.ok(savedDoctor);
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<Doctor> updateDoctor(@PathVariable Long id, @RequestBody Doctor doctorDetails) {
-        Optional<Doctor> doctorOptional = doctorRepository.findById(id);
-        if (doctorOptional.isPresent()) {
-            Doctor doctor = doctorOptional.get();
-            doctor.setName(doctorDetails.getName());
-            doctor.setSpecialization(doctorDetails.getSpecialization());
-            // set other fields as needed
-            Doctor updatedDoctor = doctorRepository.save(doctor);
+        Doctor updatedDoctor = doctorService.updateDoctor(id, doctorDetails);
+        if (updatedDoctor != null) {
             return ResponseEntity.ok(updatedDoctor);
         }
         return ResponseEntity.notFound().build();
@@ -51,13 +49,8 @@ private IDoctorRepository doctorRepository;
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteDoctor(@PathVariable Long id) {
-        if (doctorRepository.existsById(id)) {
-            doctorRepository.deleteById(id);
-            return ResponseEntity.noContent().build();
-        }
-        return ResponseEntity.notFound().build();
+        doctorService.deleteDoctor(id);
+   return new ResponseEntity<Void>(HttpStatus.NO_CONTENT);
     }
-
-
 
 }

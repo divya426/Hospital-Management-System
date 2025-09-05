@@ -1,61 +1,62 @@
 package com.hms.demo.controller;
 
 import com.hms.demo.models.Bill;
+import com.hms.demo.models.Patient;
 import com.hms.demo.repository.IBillRepository;
+import com.hms.demo.service.BillService;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Optional;
 
+
 @RestController
 @RequestMapping("/bills")
 public class BillController {
 
-
+private static final Logger logger = LoggerFactory.getLogger(BillController.class);
     @Autowired
-    private IBillRepository billRepository;
+    private BillService billService;
 
     @GetMapping
-    public ResponseEntity<List<Bill>> getAllBills() {
-        List<Bill> bills = billRepository.findAll();
+    public ResponseEntity<Page<Bill>> getAllBills(@RequestParam(defaultValue = "0") int page,
+                                                  @RequestParam(defaultValue = "10") int size) {
+        Page<Bill> bills = billService.getAllBills(page, size);
+
         return ResponseEntity.ok(bills);
     }
 
+
     @GetMapping("/{id}")
     public ResponseEntity<Bill> getBillById(@PathVariable Long id) {
-        Optional<Bill> bill = billRepository.findById(id);
-        return bill.map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+        Bill bill = billService.getBillById(id);
+        return ResponseEntity.ok(bill);
     }
 
     @PostMapping
     public ResponseEntity<Bill> createBill(@RequestBody Bill bill) {
-        Bill savedBill = billRepository.save(bill);
+        Bill savedBill = billService.createBill(bill);
+        logger.info("Created Bill: {}", savedBill);
         return ResponseEntity.ok(savedBill);
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<Bill> updateBill(@PathVariable Long id, @RequestBody Bill billDetails) {
-        Optional<Bill> billOptional = billRepository.findById(id);
-        if (billOptional.isPresent()) {
-            Bill bill = billOptional.get();
-            bill.setAmount(billDetails.getAmount());
-            // set other fields as needed
-            Bill updatedBill = billRepository.save(bill);
-            return ResponseEntity.ok(updatedBill);
-        }
-        return ResponseEntity.notFound().build();
+        Bill updatedBill = billService.updateBill(id, billDetails);
+        return ResponseEntity.ok(updatedBill);
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteBill(@PathVariable Long id) {
-        if (billRepository.existsById(id)) {
-            billRepository.deleteById(id);
-            return ResponseEntity.noContent().build();
-        }
-        return ResponseEntity.notFound().build();
+         billService.deleteBill(id);
+        return ResponseEntity.noContent().build();
     }
 
 }
